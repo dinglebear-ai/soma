@@ -23,7 +23,7 @@ mod build;
 
 const STATE_SCHEMA_VERSION: u32 = 1;
 const POLICY_VERSION: &str = "soma-componentize-v1";
-const COMPONENTIZE_PY_VERSION: &str = "0.25.0";
+const COMPONENTIZE_PY_VERSION: &str = "0.26.0";
 const MAX_SOURCE_BYTES: usize = 1024 * 1024;
 const MAX_REPORT_BYTES: usize = 2 * 1024 * 1024;
 const MAX_WHEELS: usize = 64;

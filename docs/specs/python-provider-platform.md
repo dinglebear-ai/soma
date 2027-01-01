@@ -85,7 +85,7 @@ Post-environment-merge CI repairs `f9860585` and `12fc929b` are also on
 |---|---|
 | Authoring | Plain Python, decorated Python, LangChain, and LlamaIndex providers work. |
 | Contract | Rust `soma-provider-core` is canonical. |
-| SDK | `soma-provider` 0.2.0 provides `provider`, `tool`, `Context`, typing, examples, and pure-Python fallback. |
+| SDK | `soma-provider` 0.2.1 provides `provider`, `tool`, `Context`, typing, examples, and pure-Python fallback. |
 | Native binding | Thin PyO3 abi3 module delegates manifest validation to Rust. |
 | Dependencies | PEP 723 is parsed without executing provider code. |
 | Environments | The adapter library can plan, materialize, verify, inventory, prune, repair, update, and activate content-addressed `uv` environments. Production startup installs that lifecycle when the complete, disabled-by-default `[python.environment]` configuration is enabled. |
@@ -456,7 +456,7 @@ The active operator path is `soma providers componentize-scan`,
 Those operations are carried by the shared Soma action contract, so the same
 reports and artifact state are available through CLI, MCP, REST, and generated web
 action surfaces. Bindings are generated from `wit/soma-provider/world.wit` with
-exactly pinned `componentize-py==0.25.0`. Builds run in a Linux bubblewrap
+exactly pinned `componentize-py==0.26.0`. Builds run in a Linux bubblewrap
 namespace with no network, a cleared environment, read-only toolchain roots,
 bounded files, CPU, tasks, virtual address space, and wall time. Components retain
 real WASI Preview 2 imports for clocks and randomness; Soma supplies them through a

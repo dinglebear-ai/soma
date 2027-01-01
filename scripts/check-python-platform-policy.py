@@ -101,7 +101,7 @@ def main() -> int:
         fail("pyproject Python requirement differs from policy")
     if project["project"].get("dependencies") != []:
         fail("runtime Python dependencies must remain empty")
-    if project.get("dependency-groups", {}).get("dev") != ["maturin==1.14.1"]:
+    if project.get("dependency-groups", {}).get("dev") != ["maturin==1.17.3"]:
         fail("development dependencies must remain exactly pinned")
     lock = (ROOT / "packages/python/uv.lock").read_text(encoding="utf-8")
     if 'source = { registry = "https://pypi.org/simple" }' not in lock:

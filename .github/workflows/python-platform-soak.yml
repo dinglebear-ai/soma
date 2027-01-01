@@ -32,7 +32,7 @@ jobs:
         run: uv sync --project packages/python --frozen
 
       - name: Install exact componentize-py
-        run: uv tool install --force componentize-py==0.25.0
+        run: uv tool install --force componentize-py==0.26.0
 
       - name: Run full policy, performance, and soak gates
         run: |
