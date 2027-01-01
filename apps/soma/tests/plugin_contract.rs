@@ -706,3 +706,41 @@ fn setup_repair_oauth_writes_oauth_env_lines() {
     );
     assert_env_file_mode(&data_dir.join(".env"));
 }
+
+#[test]
+fn opt_in_native_agent_plugins_launch_local_stdio_and_share_skills() {
+    for host in ["claude", "codex"] {
+        let base = format!("plugins/soma/{host}");
+        assert_eq!(json(&format!("{base}/plugin.json"))["name"], "soma");
+        let expected = serde_json::json!({"type":"stdio","command":"soma","args":["mcp"]});
+        for config in [".mcp.json", "mcp.json"] {
+            assert_eq!(
+                json(&format!("{base}/{config}"))["mcpServers"]["soma"],
+                expected
+            );
+        }
+        for skill in ["soma", "scaffold-project"] {
+            let canonical = read(&format!("plugins/soma/skills/{skill}/SKILL.md"));
+            let native_prefix = if host == "claude" {
+                ".claude/skills"
+            } else {
+                ".agents/skills"
+            };
+            assert_eq!(read(&format!("{base}/skills/{skill}/SKILL.md")), canonical);
+            assert_eq!(
+                read(&format!("{base}/{native_prefix}/{skill}/SKILL.md")),
+                canonical
+            );
+        }
+    }
+    assert_eq!(
+        json("plugins/soma/claude/.claude-plugin/plugin.json")["mcpServers"],
+        "./.mcp.json"
+    );
+    // The existing marketplace package continues to be skills-only.
+    assert!(
+        json("plugins/soma/.claude-plugin/plugin.json")
+            .get("mcpServers")
+            .is_none()
+    );
+}

@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: Existing vX.Y.Z release tag to resume
+        description: Existing vX.Y.Z release tag to resume; dispatch with --ref <tag>
         required: true
         type: string
 
@@ -39,7 +39,7 @@ env:
   # CUSTOMIZE: Replace "soma" with your binary name.
   BINARY_NAME: soma
   CARGO_INCREMENTAL: "0"
-  # Release builds route through kache (RUSTC_WRAPPER) and its compiler cache.
+  # Hosted release jobs deliberately do not restore or write shared build caches.
   RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag_name }}
 
 jobs:
@@ -52,12 +52,11 @@ jobs:
       contents: read
     outputs:
       release_tag: ${{ steps.validate.outputs.release_tag }}
-      release_ref: ${{ steps.validate.outputs.release_ref }}
       version: ${{ steps.validate.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag_name }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -65,15 +64,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libseccomp-dev
-
-      - name: Install Rust and kache
-        uses: ./.github/actions/setup-rust-kache
-        with:
-          s3-access-key: ${{ secrets.KACHE_S3_ACCESS_KEY }}
-          s3-secret-key: ${{ secrets.KACHE_S3_SECRET_KEY }}
-          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
-          s3-bucket: ${{ vars.KACHE_S3_BUCKET }}
-          s3-prefix: ${{ vars.KACHE_S3_PREFIX }}
 
       - name: Validate release tag
         id: validate
@@ -85,10 +75,18 @@ jobs:
             echo "Release artifacts must be published from a semver tag like v1.2.3, got ${tag}" >&2
             exit 1
           fi
+          if [[ "${GITHUB_REF}" != "refs/tags/${tag}" ]]; then
+            echo "Dispatch release recovery with --ref ${tag}, not main." >&2
+            exit 1
+          fi
           git fetch --force --tags origin main
           tag_commit="$(git rev-parse -q --verify "refs/tags/${tag}^{commit}" || true)"
           if [[ -z "${tag_commit}" ]]; then
             echo "Release tag ${tag} does not exist as refs/tags/${tag}" >&2
+            exit 1
+          fi
+          if [[ "${tag_commit}" != "${GITHUB_SHA}" ]]; then
+            echo "Release tag no longer matches the workflow's immutable commit." >&2
             exit 1
           fi
           if ! git merge-base --is-ancestor "${tag_commit}" origin/main; then
@@ -106,13 +104,12 @@ jobs:
             echo "packages/soma-rmcp/package.json version ${npm_version} does not match ${tag}" >&2
             exit 1
           fi
-          # Keep this short validation build isolated from any stale shared-runner
-          # target entries while retaining kache's compiler cache layers.
+          # Use the verified tag's pinned toolchain, with a fresh hosted target.
+          rustup show
           CARGO_TARGET_DIR="${RUNNER_TEMP}/soma-version-sync-target" \
             cargo xtask check-version-sync
           {
             echo "release_tag=${tag}"
-            echo "release_ref=refs/tags/${tag}"
             echo "version=${version}"
           } >> "$GITHUB_OUTPUT"
 
@@ -129,13 +126,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ needs.validate-release-tag.outputs.release_ref }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Set up mise tools
         uses: jdx/mise-action@9e7f7633ff6f6d6048a9418a68d48f288f50eb14 # v4
         with:
           install_args: node pnpm
-          cache: true
+          cache: false
 
       - name: Build web assets
         run: |
@@ -153,7 +151,7 @@ jobs:
   # ── Build release binaries ────────────────────────────────────────────────────
   build:
     name: Build ${{ matrix.target }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
     needs: [validate-release-tag, frontend-assets]
     timeout-minutes: 60
     permissions:
@@ -170,11 +168,16 @@ jobs:
           - target: x86_64-pc-windows-gnu
             arch: windows-x86_64
             ext: ".exe"
+          - target: aarch64-apple-darwin
+            arch: macos-arm64
+            ext: ""
+            runner: macos-15
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ needs.validate-release-tag.outputs.release_ref }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Download web export
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -182,24 +185,13 @@ jobs:
           name: web-out
           path: apps/web/out
 
-      - name: Install Rust target and kache
-        uses: ./.github/actions/setup-rust-kache
-        with:
-          targets: ${{ matrix.target }}
-          s3-access-key: ${{ secrets.KACHE_S3_ACCESS_KEY }}
-          s3-secret-key: ${{ secrets.KACHE_S3_SECRET_KEY }}
-          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
-          s3-bucket: ${{ vars.KACHE_S3_BUCKET }}
-          s3-prefix: ${{ vars.KACHE_S3_PREFIX }}
-
-      # workflow_dispatch loads this workflow from main but checks out the
-      # requested release tag above. Keep this explicit guard so an older tag
-      # can be rebuilt even when its local setup action predates the
-      # active-toolchain target fix.
+      # Use the verified immutable tag's pinned Rust toolchain, not its
+      # local composite actions or shared caches.
       - name: Ensure target is installed for pinned toolchain
         shell: bash
         run: |
           set -euo pipefail
+          rustup show
           active_toolchain="$(rustup show active-toolchain | awk '{print $1}')"
           rustup target add --toolchain "${active_toolchain}" "${{ matrix.target }}"
 
@@ -221,18 +213,10 @@ jobs:
       # CUSTOMIZE: If you need OpenSSL, add it here:
       #   sudo apt-get install -y libssl-dev
       - name: Install build dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libssl-dev libseccomp-dev
-
-      - name: Cache Cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: |
-            target
-          # CUSTOMIZE: Change "soma" to your repo name.
-          key: ${{ github.repository }}-release-${{ matrix.target }}-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: ${{ github.repository }}-release-${{ matrix.target }}-
 
       - name: Build release binary
         env:
@@ -241,6 +225,13 @@ jobs:
           cargo build --release --locked --target ${{ matrix.target }} \
             --bin ${{ env.BINARY_NAME }} --features full
 
+      - name: Verify Apple Silicon binary
+        if: matrix.target == 'aarch64-apple-darwin'
+        run: |
+          file target/aarch64-apple-darwin/release/soma | grep -E 'Mach-O.*arm64'
+          target/aarch64-apple-darwin/release/soma --version
+          npm test --prefix packages/soma-rmcp
+
       - name: Prepare binary artifact
         run: |
           mkdir -p package artifacts
@@ -248,7 +239,7 @@ jobs:
           cp target/${{ matrix.target }}/release/${{ env.BINARY_NAME }}${{ matrix.ext }} \
              package/${{ env.BINARY_NAME }}${{ matrix.ext }}
           chmod +x package/${{ env.BINARY_NAME }}${{ matrix.ext }}
-          tar -C package -czf artifacts/${{ env.BINARY_NAME }}-${{ matrix.arch }}.tar.gz \
+          COPYFILE_DISABLE=1 tar -C package -czf artifacts/${{ env.BINARY_NAME }}-${{ matrix.arch }}.tar.gz \
             ${{ env.BINARY_NAME }}${{ matrix.ext }}
 
       - name: Upload artifact
@@ -260,12 +251,12 @@ jobs:
   npm:
     name: Publish @dinglebear/soma to npm
     needs: [validate-release-tag, release]
-    uses: dinglebear-ai/workflows/.github/workflows/npm-trusted-publish.yml@64d705af6e164aac58d507df6fb2f6bdc8a4d22d
+    uses: dinglebear-ai/workflows/.github/workflows/npm-trusted-publish.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3
     with:
-      checkout-ref: ${{ needs.validate-release-tag.outputs.release_ref }}
+      checkout-ref: ${{ github.sha }}
       expected-version: ${{ needs.validate-release-tag.outputs.version }}
       working-directory: packages/soma-rmcp
-      cache-dependency-path: packages/soma-rmcp/package.json
+      enable-cache: false
       install-command: "true"
       verify-command: node scripts/sync-readme.js && npm test && npm run check
 
@@ -283,7 +274,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ needs.validate-release-tag.outputs.release_ref }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Download all artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093

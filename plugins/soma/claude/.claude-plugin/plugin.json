@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "soma",
+  "description": "Soma is a batteries-included RMCP runtime for drop-in provider-backed agent capabilities.",
+  "author": {
+    "name": "dinglebear.ai"
+  },
+  "repository": "https://github.com/dinglebear-ai/soma",
+  "license": "AGPL-3.0-only",
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json"
+}

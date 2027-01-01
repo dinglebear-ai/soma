@@ -6,7 +6,7 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 const PER_CALL_TIMEOUT: Duration = Duration::from_secs(20);
 
 pub(crate) fn base_builder() -> reqwest::ClientBuilder {
-    drop(rustls::crypto::ring::default_provider().install_default());
+    drop(rustls::crypto::aws_lc_rs::default_provider().install_default());
     reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .https_only(true)
@@ -23,7 +23,7 @@ pub fn build_dispatch_client() -> Result<reqwest::Client, OpenApiError> {
 
 #[cfg(test)]
 pub(crate) fn build_loopback_test_client() -> reqwest::Client {
-    drop(rustls::crypto::ring::default_provider().install_default());
+    drop(rustls::crypto::aws_lc_rs::default_provider().install_default());
     reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(5))

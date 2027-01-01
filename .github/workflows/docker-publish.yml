@@ -46,11 +46,7 @@ jobs:
 
       - uses: ./.github/actions/setup-rust-kache
         with:
-          s3-access-key: ${{ secrets.KACHE_S3_ACCESS_KEY }}
-          s3-secret-key: ${{ secrets.KACHE_S3_SECRET_KEY }}
           s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
-          s3-bucket: ${{ vars.KACHE_S3_BUCKET }}
-          s3-prefix: ${{ vars.KACHE_S3_PREFIX }}
 
       - id: validate
         name: Validate immutable release version
@@ -74,7 +70,7 @@ jobs:
   container:
     name: Build, verify, and publish amd64 image
     needs: [validate]
-    uses: dinglebear-ai/workflows/.github/workflows/hosted-container-release.yml@ac57c3208cf92d71c5971bb936df51c400cb1ccf
+    uses: dinglebear-ai/workflows/.github/workflows/hosted-container-release.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3
     with:
       checkout-ref: ${{ needs.validate.outputs.release_ref }}
       image: ghcr.io/dinglebear-ai/soma

@@ -3,7 +3,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, ClientCapabilities, ClientInfo,
+    CallToolRequestParams, CallToolResponse, ClientCapabilities, ClientConfig,
     GetPromptRequestParams, GetPromptResponse, Implementation, ProtocolVersion,
     ReadResourceRequestParams, ReadResourceResponse, RequestMetaObject,
 };
@@ -45,18 +45,18 @@ struct UpstreamClientHandler;
 
 #[derive(Clone, Debug)]
 struct RequestScopedClientHandler {
-    info: ClientInfo,
+    info: ClientConfig,
 }
 
 impl ClientHandler for RequestScopedClientHandler {
-    fn get_info(&self) -> ClientInfo {
+    fn get_info(&self) -> ClientConfig {
         self.info.clone()
     }
 }
 
 impl ClientHandler for UpstreamClientHandler {
-    fn get_info(&self) -> ClientInfo {
-        ClientInfo::new(
+    fn get_info(&self) -> ClientConfig {
+        ClientConfig::new(
             ClientCapabilities::builder().enable_tasks().build(),
             Implementation::new("soma-upstream-client", env!("CARGO_PKG_VERSION")),
         )
@@ -437,7 +437,8 @@ fn request_scoped_handler(
     });
     let capabilities = meta.client_capabilities().unwrap_or_default();
     Ok(RequestScopedClientHandler {
-        info: ClientInfo::new(capabilities, implementation).with_protocol_version(protocol_version),
+        info: ClientConfig::new(capabilities, implementation)
+            .with_protocol_version(protocol_version),
     })
 }
 
@@ -602,7 +603,7 @@ async fn connect_websocket_once<H>(
     url: &str,
     lifecycle: LifecycleAttempt,
     handler: H,
-) -> Result<LiveConnectionFor<H>, ClientInitializeError>
+) -> Result<LiveConnectionFor<H>, Box<ClientInitializeError>>
 where
     H: ClientHandler,
 {
@@ -614,7 +615,8 @@ where
             connect_websocket_transport(transport_config),
             lifecycle.mode(),
         )
-        .await?;
+        .await
+        .map_err(Box::new)?;
     let peer = service.peer().clone();
     Ok((service, peer, LiveKind::WebSocket))
 }

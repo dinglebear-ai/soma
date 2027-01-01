@@ -2,7 +2,7 @@ pub use rquickjs as quickjs;
 
 use std::str;
 
-use anyhow::{Error, Result, bail};
+use anyhow::{Error, Result};
 use quickjs::{
     Context, Ctx, Error as JsError, Exception, FromJs, Runtime as QuickJsRuntime,
     String as JsString, Value, convert, prelude::Rest,
@@ -39,7 +39,7 @@ impl Config {
 }
 
 pub struct Runtime {
-    inner: QuickJsRuntime,
+    _inner: QuickJsRuntime,
     context: Context,
 }
 
@@ -49,7 +49,10 @@ impl Runtime {
         inner.set_memory_limit(config.memory_limit);
         inner.set_max_stack_size(config.max_stack_size);
         let context = Context::full(&inner)?;
-        Ok(Self { inner, context })
+        Ok(Self {
+            _inner: inner,
+            context,
+        })
     }
 
     pub fn context(&self) -> &Context {
@@ -57,14 +60,9 @@ impl Runtime {
     }
 
     pub fn resolve_pending_jobs(&self) -> Result<()> {
-        while self.inner.is_job_pending() {
-            match self.inner.execute_pending_job() {
-                Ok(true) => {}
-                Ok(false) => break,
-                Err(err) => bail!("{err}"),
-            }
-        }
-        Ok(())
+        self.context
+            .with(|context| context.drain_jobs())
+            .map_err(|error| anyhow::anyhow!("{error}"))
     }
 }
 

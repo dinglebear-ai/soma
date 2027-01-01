@@ -28,7 +28,7 @@ futures = "0.3"
 hex = "0.4"
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "rustls-no-provider"], optional = true }
-rquickjs = { version = "0.12", features = ["array-buffer", "disable-assertions"] }
+rquickjs = { version = "0.15", features = ["array-buffer", "disable-assertions"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.11"
@@ -46,7 +46,7 @@ ulid = "3"
 url = "2"
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.31", features = ["process", "signal", "user"] }
+nix = { version = "0.32", features = ["process", "signal", "user"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }

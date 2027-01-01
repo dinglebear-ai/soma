@@ -21,7 +21,7 @@ use crate::oauth_provider::AuthorizeUrlRequest;
 /// already installed elsewhere (e.g. by an earlier-constructed provider in
 /// the same process), which is safe to ignore.
 pub(crate) fn install_rustls_default_once() {
-    drop(rustls::crypto::ring::default_provider().install_default());
+    drop(rustls::crypto::aws_lc_rs::default_provider().install_default());
 }
 
 /// Build the common OAuth authorization URL shared by all upstream providers.

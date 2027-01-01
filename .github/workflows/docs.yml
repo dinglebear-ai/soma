@@ -70,6 +70,12 @@ jobs:
 
       - name: Install Rust and kache
         uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
+
+      - name: Ensure Soma Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/install-linux-build-deps.sh
 
       # Reuse the clippy/test cache key scheme so warm artifacts carry over
       # from sibling CI jobs on the same runner.

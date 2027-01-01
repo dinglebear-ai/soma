@@ -13,7 +13,7 @@ crate-type = ["cdylib"]
 [dependencies]
 serde_json = "1"
 soma-provider-guest = { path = "../../../../crates/shared/provider-guest" }
-wit-bindgen = "0.57.1"
+wit-bindgen = "0.64.1"
 
 [workspace]
 

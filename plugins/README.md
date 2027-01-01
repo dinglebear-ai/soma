@@ -3,7 +3,7 @@
 Claude Code, Codex, and Gemini plugin packages for the MCP server. Marketplace
 manifests intentionally do not bundle an MCP server registration; the server is
 expected to be connected through the user's existing gateway or local MCP setup.
-All platforms share the same skills. The package ships no lifecycle hooks.
+All platforms share the same skills. The package ships no lifecycle hooks. For explicit native stdio registration, use the opt-in portable packages under `plugins/soma/claude` and `plugins/soma/codex`. These use `soma mcp` on PATH and inherit your configured SOMA environment; they do not install binaries or start a service automatically.
 
 ## Structure
 

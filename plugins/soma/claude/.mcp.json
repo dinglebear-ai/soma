@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "soma": {
+      "type": "stdio",
+      "command": "soma",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

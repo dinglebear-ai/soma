@@ -17,7 +17,10 @@ function targetFor(platform = process.platform, arch = process.arch) {
   if (platform === "win32" && arch === "x64") {
     return { asset: "soma-windows-x86_64.tar.gz", binary: "soma.exe" };
   }
-  throw new Error(`Unsupported platform ${platform}/${arch}. Supported targets: linux/x64, win32/x64.`);
+  if (platform === "darwin" && arch === "arm64") {
+    return { asset: "soma-macos-arm64.tar.gz", binary: "soma" };
+  }
+  throw new Error(`Unsupported platform ${platform}/${arch}. Supported targets: linux/x64, win32/x64, darwin/arm64.`);
 }
 
 function releaseVersion(env = process.env) {

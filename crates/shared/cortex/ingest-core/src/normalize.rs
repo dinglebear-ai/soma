@@ -162,7 +162,11 @@ pub fn normalize_template(msg: &str) -> String {
 pub fn signature_hash(template: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(template.as_bytes());
-    format!("{:x}", hasher.finalize())
+    hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 // ---------------------------------------------------------------------------

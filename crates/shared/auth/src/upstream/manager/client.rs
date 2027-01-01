@@ -190,7 +190,7 @@ impl UpstreamOauthManager {
 
         // See google.rs::GoogleProvider::new for why this call is needed
         // under "rustls-no-provider" -- idempotent, safe to ignore Err.
-        drop(rustls::crypto::ring::default_provider().install_default());
+        drop(rustls::crypto::aws_lc_rs::default_provider().install_default());
         Ok(AuthClient::new(reqwest::Client::new(), manager))
     }
 

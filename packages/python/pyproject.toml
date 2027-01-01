@@ -1,10 +1,10 @@
 [build-system]
-requires = ["maturin>=1.14,<2"]
+requires = ["maturin>=1.17.3,<2"]
 build-backend = "maturin"
 
 [project]
 name = "soma-provider"
-version = "0.2.0"
+version = "0.2.1"
 description = "Dependency-free authoring helpers with private Rust validation bindings for Soma providers"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -26,7 +26,7 @@ classifiers = [
 dependencies = []
 
 [dependency-groups]
-dev = ["maturin==1.14.1"]
+dev = ["maturin==1.17.3"]
 
 [project.urls]
 Homepage = "https://soma.dinglebear.ai"

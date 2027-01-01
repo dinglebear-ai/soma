@@ -37,12 +37,7 @@ fn workflow_job_block(workflow: &str, job_name: &str) -> String {
 #[test]
 fn shared_workflow_callers_use_approved_reachable_revisions() {
     const WORKFLOW_PREFIX: &str = "dinglebear-ai/workflows/.github/workflows/";
-    const FLEET_REVISION: &str = "ac57c3208cf92d71c5971bb936df51c400cb1ccf";
-    // npm publication needs token-mode support added after the fleet revision.
-    const NPM_PUBLISH_REVISION: &str = "64d705af6e164aac58d507df6fb2f6bdc8a4d22d";
-    // Native wheels need platform-specific cibuildwheel architecture names.
-    const PYTHON_WHEELS_REVISION: &str = "eadba32f019e984b26d93c807ef72e5094df2876";
-    const MCP_REGISTRY_REVISION: &str = "befa67c7b7f976235bf3fbced6ede93293a7f405";
+    const FLEET_REVISION: &str = "453c5def1705d1abc0c78130488ad986c5c8c9a3";
     let workflow_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .join(".github/workflows");
@@ -83,13 +78,7 @@ fn shared_workflow_callers_use_approved_reachable_revisions() {
                 continue;
             };
             caller_count += 1;
-            let expected_revision = match called_workflow {
-                "npm-trusted-publish.yml" => NPM_PUBLISH_REVISION,
-                "mcp-registry-publish.yml" => MCP_REGISTRY_REVISION,
-                "hosted-python-wheels.yml" => PYTHON_WHEELS_REVISION,
-                _ => FLEET_REVISION,
-            };
-            if revision.split_whitespace().next() != Some(expected_revision) {
+            if revision.split_whitespace().next() != Some(FLEET_REVISION) {
                 unexpected_callers.push(format!(
                     "{}:{}: {called_workflow}@{revision}",
                     path.display(),
@@ -190,8 +179,9 @@ fn native_builds_are_release_only_and_github_hosted() {
         release.contains("release:\n    types: [published]")
             && release.contains("workflow_dispatch:")
             && release.contains("tag_name:")
-            && release
-                .contains("ref: refs/tags/${{ github.event.release.tag_name || inputs.tag_name }}")
+            && release.contains("ref: ${{ github.sha }}")
+            && release.contains("GITHUB_REF")
+            && release.contains("GITHUB_SHA")
             && !release.contains("self-hosted"),
         "heavy native builds must use published releases or an explicit immutable-tag recovery on GitHub-hosted runners"
     );
@@ -241,9 +231,8 @@ fn artifact_workflows_run_from_published_releases() {
     assert!(
         release.contains("workflow_dispatch:")
             && release.contains("tag_name:")
-            && release.contains("release_ref=refs/tags/${tag}")
-            && release
-                .contains("checkout-ref: ${{ needs.validate-release-tag.outputs.release_ref }}"),
+            && release.contains("GITHUB_REF")
+            && release.contains("checkout-ref: ${{ github.sha }}"),
         "the binary release workflow must support only explicit immutable-tag recovery"
     );
     assert!(
@@ -283,7 +272,7 @@ fn artifact_workflows_run_from_published_releases() {
     let npm = workflow_job_block(&release, "npm");
     assert!(
         npm.contains("needs: [validate-release-tag, release]")
-            && npm.contains("npm-trusted-publish.yml@64d705af6e164aac58d507df6fb2f6bdc8a4d22d"),
+            && npm.contains("npm-trusted-publish.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3"),
         "npm publish must wait for artifacts and use the fleet source of truth"
     );
     assert!(
@@ -310,13 +299,13 @@ fn artifact_workflows_run_from_published_releases() {
         "MCP Registry publication must support release events and explicit recovery"
     );
     assert!(
-        registry.contains("mcp-registry-publish.yml@befa67c7b7f976235bf3fbced6ede93293a7f405")
+        registry.contains("mcp-registry-publish.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3")
             && !registry.contains("auth-method:")
             && registry.contains("MCP_PRIVATE_KEY"),
         "MCP Registry publication must use the pinned fleet source of truth with DNS ownership"
     );
     assert!(
-        docker.contains("hosted-container-release.yml@ac57c3208cf92d71c5971bb936df51c400cb1ccf"),
+        docker.contains("hosted-container-release.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3"),
         "container publication must use the pinned fleet workflow"
     );
 }
@@ -361,4 +350,24 @@ fn python_wheel_release_uses_oidc_capable_pypi_publisher() {
             && workflow.contains("attestations: true"),
         "provider publication must use the approved OIDC and attestation capable PyPI action"
     );
+}
+
+#[test]
+fn native_apple_silicon_release_is_hosted_and_verified() {
+    let release = include_str!("../../../.github/workflows/release.yml");
+    assert!(release.contains("aarch64-apple-darwin"));
+    assert!(release.contains("arch: macos-arm64"));
+    assert!(release.contains("runner: macos-15"));
+    assert!(release.contains("file") && release.contains("--version"));
+}
+
+#[test]
+fn published_release_builds_use_only_fresh_hosted_caches() {
+    let release = include_str!("../../../.github/workflows/release.yml");
+    assert!(!release.contains("actions/cache@"));
+    assert!(!release.contains("./.github/actions/setup-rust-kache"));
+    assert!(!release.contains("cache: true"));
+    assert!(release.contains("git merge-base --is-ancestor"));
+    assert!(release.contains("GITHUB_REF") && release.contains("GITHUB_SHA"));
+    assert!(release.contains("persist-credentials: false"));
 }

@@ -63,14 +63,14 @@ soma-observability = { workspace = true, optional = true }
 soma-palette = { workspace = true, optional = true }
 soma-web = { workspace = true, optional = true }
 rmcp = { workspace = true, optional = true }
-reqwest = { version = "0.13.2", default-features = false, features = ["rustls-no-provider", "stream"], optional = true }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream"], optional = true }
 serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }
 tower = { version = "0.5", features = ["util"], optional = true }
 url = { version = "2", optional = true }
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.31", features = ["user"] }
+nix = { version = "0.32", features = ["user"] }
 
 [features]
 default = ["full"]

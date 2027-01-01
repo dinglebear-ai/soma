@@ -16,7 +16,7 @@ from email.parser import Parser
 from pathlib import PurePosixPath
 from typing import Literal, TypedDict
 
-COMPONENTIZE_PY_VERSION = "0.25.0"
+COMPONENTIZE_PY_VERSION = "0.26.0"
 POLICY_VERSION = "soma-componentize-v1"
 MAX_WHEEL_BYTES = 64 * 1024 * 1024
 MAX_WHEEL_ENTRIES = 10_000

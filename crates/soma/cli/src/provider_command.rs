@@ -384,10 +384,14 @@ fn parse_graduation_command(command: &str, args: &[String]) -> Result<ProviderCo
         || args.len() < required_count * 2
         || args.len() > expected.len() * 2
         || args
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .any(|pair| !expected.contains(&pair[0].as_str()) || pair[1].starts_with("--"))
         || args
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|pair| pair[0].as_str())
             .collect::<std::collections::BTreeSet<_>>()
             .len()

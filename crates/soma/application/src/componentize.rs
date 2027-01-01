@@ -23,7 +23,7 @@ mod build;
 
 const STATE_SCHEMA_VERSION: u32 = 1;
 const POLICY_VERSION: &str = "soma-componentize-v1";
-const COMPONENTIZE_PY_VERSION: &str = "0.25.0";
+const COMPONENTIZE_PY_VERSION: &str = "0.26.0";
 const MAX_SOURCE_BYTES: usize = 1024 * 1024;
 const MAX_REPORT_BYTES: usize = 2 * 1024 * 1024;
 const MAX_WHEELS: usize = 64;
@@ -151,7 +151,7 @@ pub(crate) fn bindings(workspace: &Path, provider_root: &Path) -> anyhow::Result
         .env("HOME", staging.path())
         .env("PYTHONDONTWRITEBYTECODE", "1")
         .args(["-d", wit.to_string_lossy().as_ref(), "-w", "provider"])
-        .args(["--world-module", "soma_wit", "bindings"])
+        .args(["--bindings-module", "soma_wit", "bindings"])
         .arg(&output)
         .status()?;
     if !status.success() {
@@ -159,7 +159,7 @@ pub(crate) fn bindings(workspace: &Path, provider_root: &Path) -> anyhow::Result
     }
     for expected in [
         output.join("soma_wit/__init__.py"),
-        output.join("soma_wit/imports/host.py"),
+        output.join("soma_wit/imports/soma/provider_v1/host.py"),
         output.join("componentize_py_types.py"),
     ] {
         if !expected.is_file() {

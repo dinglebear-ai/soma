@@ -22,7 +22,7 @@ from ._componentize import (
     scan_componentize_compatibility,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 try:
     from . import _soma_native as _native

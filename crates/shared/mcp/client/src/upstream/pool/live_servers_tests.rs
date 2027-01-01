@@ -12,7 +12,7 @@ use rmcp::model::{
     GetPromptResponse, GetPromptResult, GetTaskParams, GetTaskResult, InputRequest,
     InputRequiredResult, ListPromptsResult, ListResourcesResult, ListToolsResult,
     PaginatedRequestParams, ProtocolVersion, ReadResourceRequestParams, ReadResourceResponse,
-    ReadResourceResult, Resource, ResourceContents, ServerCapabilities, ServerInfo, Task,
+    ReadResourceResult, Resource, ResourceContents, ServerCapabilities, ServerConfig, Task,
     TaskPayload, TaskStatus, Tool, UpdateTaskParams,
 };
 use rmcp::{ErrorData, RoleServer, ServerHandler};
@@ -29,8 +29,8 @@ pub(super) struct TaskServer {
 }
 
 impl ServerHandler for TaskServer {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo::new(
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(
             ServerCapabilities::builder()
                 .enable_tools()
                 .enable_tasks()
@@ -178,8 +178,8 @@ pub(super) fn task_fixture(task_id: &str, status: TaskStatus) -> Task {
 pub(super) struct EchoServer;
 
 impl ServerHandler for EchoServer {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo::new(
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(
             ServerCapabilities::builder()
                 .enable_tools()
                 .enable_resources()
