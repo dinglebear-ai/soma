@@ -677,12 +677,12 @@ just validate-plugin
 | `packages/python` | pyo3 Python provider platform (`abi3-py311`) |
 | `xtask` | All repository automation; `scripts/*.py` are thin wrappers over it |
 
-`rmcp` is pinned exactly — `rmcp = { version = "=3.1.0", default-features = false }`
+`rmcp` is pinned exactly — `rmcp = { version = "=3.17.1", default-features = false }`
 in `[workspace.dependencies]`, duplicated on the `rmcp-client` alias entry
 because TOML cannot cross-reference. Bump both together.
 
 `[workspace.package]` is the source of truth for Rust edition and MSRV: new
-members inherit `edition = "2024"` and `rust-version = "1.97.1"` with
+members inherit `edition = "2024"` and `rust-version = "1.99.1"` with
 `edition.workspace = true` and `rust-version.workspace = true`. Shared crates
 also inherit workspace lints so architecture and module-layout policy stays
 consistent across the fleet.
@@ -862,6 +862,7 @@ configuration, and secret-scanning allowlists before publishing.
 | Topic | Docs |
 |---|---|
 | Architecture and layering | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PATTERNS.md](docs/PATTERNS.md) |
+| Cortex shared-crate extraction | [docs/cortex-extraction/README.md](docs/cortex-extraction/README.md), [ADR 0014](docs/adr/0014-extract-cortex-as-reusable-shared-crates.md) |
 | Dynamic provider runtime | [docs/specs/dynamic-provider-runtime.md](docs/specs/dynamic-provider-runtime.md), [docs/generated/provider-surfaces.md](docs/generated/provider-surfaces.md) |
 | Provider manifest contract | [docs/contracts/provider-manifest.schema.json](docs/contracts/provider-manifest.schema.json), [docs/contracts/examples/provider-manifests](docs/contracts/examples/provider-manifests) |
 | Scaffold workflow | [docs/SCAFFOLD.md](docs/SCAFFOLD.md), [docs/CARGO_GENERATE.md](docs/CARGO_GENERATE.md) |
@@ -903,3 +904,5 @@ scaffold gates before release.
 ## License
 
 Original Dinglebear-authored portions of this project are licensed under [AGPL-3.0-only](LICENSE). Separate commercial licensing is available for organizations that need terms outside the AGPL. Third-party material remains under its original license. See [LICENSING.md](https://github.com/dinglebear-ai/soma/blob/main/LICENSING.md).
+
+Native Apple Silicon release builds use the macOS arm64 archive. The installed `soma mcp` binary on PATH also works with the opt-in portable client plugins under `plugins/soma/{claude,codex}`. The legacy marketplace manifests do not auto-register MCP.

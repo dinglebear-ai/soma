@@ -21,7 +21,7 @@ jobs:
   wheels:
     name: Build x86_64 native wheels
     if: startsWith(github.event.release.tag_name || inputs.tag_name, 'soma-provider-v')
-    uses: dinglebear-ai/workflows/.github/workflows/hosted-python-wheels.yml@eadba32f019e984b26d93c807ef72e5094df2876
+    uses: dinglebear-ai/workflows/.github/workflows/hosted-python-wheels.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3
     with:
       checkout-ref: ${{ github.event.release.tag_name || inputs.tag_name }}
       package-dir: packages/python

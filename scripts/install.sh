@@ -25,19 +25,26 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   exit 0
 fi
 
-for command in curl install mktemp sha256sum tar; do
+for command in curl install mktemp tar; do
   command -v "$command" >/dev/null 2>&1 || {
     printf 'error: %s is required\n' "$command" >&2
     exit 1
   }
 done
 
-if [[ "$(uname -s)" != "Linux" || "$(uname -m)" != "x86_64" ]]; then
-  printf 'error: this installer supports Linux x86_64 only\n' >&2
+case "$(uname -s):$(uname -m)" in
+  Linux:x86_64) asset="${binary_name}-linux-x86_64.tar.gz" ;;
+  Darwin:arm64|Darwin:aarch64) asset="${binary_name}-macos-arm64.tar.gz" ;;
+  *) echo "error: unsupported platform; use Linux x86_64 or Apple Silicon macOS" >&2; exit 1 ;;
+esac
+if command -v sha256sum >/dev/null 2>&1; then
+  hash_check() { sha256sum --check "$1"; }
+elif command -v shasum >/dev/null 2>&1; then
+  hash_check() { shasum -a 256 -c "$1"; }
+else
+  echo "error: sha256sum or shasum required" >&2
   exit 1
 fi
-
-asset="${binary_name}-linux-x86_64.tar.gz"
 if [[ -n "$release_base_url" ]]; then
   base="${release_base_url%/}/${version}"
 elif [[ "$version" == "latest" ]]; then
@@ -55,7 +62,7 @@ curl --fail --location --silent --show-error --retry 3 \
 
 (
   cd "$temporary"
-  sha256sum --check "$asset.sha256"
+  hash_check "$asset.sha256"
 )
 
 members="$(tar -tzf "$temporary/$asset")"

@@ -12,7 +12,7 @@ jobs:
   auto-merge:
     name: Auto-merge patch/minor updates
     if: github.event.pull_request.head.repo.full_name == github.repository
-    uses: dinglebear-ai/workflows/.github/workflows/dependabot-automerge.yml@ac57c3208cf92d71c5971bb936df51c400cb1ccf
+    uses: dinglebear-ai/workflows/.github/workflows/dependabot-automerge.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3
     with:
       allowed-update-types: version-update:semver-patch,version-update:semver-minor
       merge-method: squash

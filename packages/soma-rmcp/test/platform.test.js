@@ -16,7 +16,8 @@ test("maps supported platforms to release assets", () => {
 });
 
 test("rejects unsupported platforms", () => {
-  assert.throws(() => platform.targetFor("darwin", "arm64"), /Unsupported platform/);
+  assert.throws(() => platform.targetFor("darwin", "x64"), /Unsupported platform/);
+  assert.deepEqual(platform.targetFor("darwin", "arm64"), { asset: "soma-macos-arm64.tar.gz", binary: "soma" });
 });
 
 test("normalizes release versions and download URLs", () => {

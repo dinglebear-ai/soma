@@ -69,11 +69,7 @@ jobs:
       - name: Install Rust and kache
         uses: ./.github/actions/setup-rust-kache
         with:
-          s3-access-key: ${{ secrets.KACHE_S3_ACCESS_KEY }}
-          s3-secret-key: ${{ secrets.KACHE_S3_SECRET_KEY }}
           s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
-          s3-bucket: ${{ vars.KACHE_S3_BUCKET }}
-          s3-prefix: ${{ vars.KACHE_S3_PREFIX }}
 
       - name: Validate release tag
         id: validate
@@ -153,7 +149,7 @@ jobs:
   # ── Build release binaries ────────────────────────────────────────────────────
   build:
     name: Build ${{ matrix.target }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
     needs: [validate-release-tag, frontend-assets]
     timeout-minutes: 60
     permissions:
@@ -170,6 +166,10 @@ jobs:
           - target: x86_64-pc-windows-gnu
             arch: windows-x86_64
             ext: ".exe"
+          - target: aarch64-apple-darwin
+            arch: macos-arm64
+            ext: ""
+            runner: macos-15
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -185,12 +185,8 @@ jobs:
       - name: Install Rust target and kache
         uses: ./.github/actions/setup-rust-kache
         with:
-          targets: ${{ matrix.target }}
-          s3-access-key: ${{ secrets.KACHE_S3_ACCESS_KEY }}
-          s3-secret-key: ${{ secrets.KACHE_S3_SECRET_KEY }}
           s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
-          s3-bucket: ${{ vars.KACHE_S3_BUCKET }}
-          s3-prefix: ${{ vars.KACHE_S3_PREFIX }}
+          targets: ${{ matrix.target }}
 
       # workflow_dispatch loads this workflow from main but checks out the
       # requested release tag above. Keep this explicit guard so an older tag
@@ -221,6 +217,7 @@ jobs:
       # CUSTOMIZE: If you need OpenSSL, add it here:
       #   sudo apt-get install -y libssl-dev
       - name: Install build dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libssl-dev libseccomp-dev
@@ -241,6 +238,13 @@ jobs:
           cargo build --release --locked --target ${{ matrix.target }} \
             --bin ${{ env.BINARY_NAME }} --features full
 
+      - name: Verify Apple Silicon binary
+        if: matrix.target == 'aarch64-apple-darwin'
+        run: |
+          file target/aarch64-apple-darwin/release/soma | grep -E 'Mach-O.*arm64'
+          target/aarch64-apple-darwin/release/soma --version
+          npm test --prefix packages/soma-rmcp
+
       - name: Prepare binary artifact
         run: |
           mkdir -p package artifacts
@@ -248,7 +252,7 @@ jobs:
           cp target/${{ matrix.target }}/release/${{ env.BINARY_NAME }}${{ matrix.ext }} \
              package/${{ env.BINARY_NAME }}${{ matrix.ext }}
           chmod +x package/${{ env.BINARY_NAME }}${{ matrix.ext }}
-          tar -C package -czf artifacts/${{ env.BINARY_NAME }}-${{ matrix.arch }}.tar.gz \
+          COPYFILE_DISABLE=1 tar -C package -czf artifacts/${{ env.BINARY_NAME }}-${{ matrix.arch }}.tar.gz \
             ${{ env.BINARY_NAME }}${{ matrix.ext }}
 
       - name: Upload artifact
@@ -260,7 +264,7 @@ jobs:
   npm:
     name: Publish @dinglebear/soma to npm
     needs: [validate-release-tag, release]
-    uses: dinglebear-ai/workflows/.github/workflows/npm-trusted-publish.yml@64d705af6e164aac58d507df6fb2f6bdc8a4d22d
+    uses: dinglebear-ai/workflows/.github/workflows/npm-trusted-publish.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3
     with:
       checkout-ref: ${{ needs.validate-release-tag.outputs.release_ref }}
       expected-version: ${{ needs.validate-release-tag.outputs.version }}

@@ -70,6 +70,8 @@ jobs:
 
       - name: Install Rust and kache
         uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
 
       # Reuse the clippy/test cache key scheme so warm artifacts carry over
       # from sibling CI jobs on the same runner.

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -28,9 +28,15 @@ type OpenApiActionMetadata = {
 };
 
 const here = dirname(fileURLToPath(import.meta.url));
-const openApi = JSON.parse(
-  readFileSync(resolve(here, "../../../docs/generated/openapi.json"), "utf8"),
-) as OpenApiActionMetadata;
+function findOpenApiPath(start: string): string {
+  const candidate = resolve(start, "docs/generated/openapi.json");
+  if (existsSync(candidate)) return candidate;
+  const parent = dirname(start);
+  if (parent === start) throw new Error("Cannot find generated OpenAPI metadata");
+  return findOpenApiPath(parent);
+}
+
+const openApi = JSON.parse(readFileSync(findOpenApiPath(here), "utf8")) as OpenApiActionMetadata;
 
 describe("Soma action metadata", () => {
   it("keeps REST actions aligned with generated OpenAPI metadata", () => {

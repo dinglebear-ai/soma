@@ -15,8 +15,8 @@ layer = "product-surface"
 
 [dependencies]
 anyhow = "1"
-dirs = "6"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+dirs = "7"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 soma-application = { workspace = true }
 soma-cli-core = { workspace = true }
 soma-config = { workspace = true }

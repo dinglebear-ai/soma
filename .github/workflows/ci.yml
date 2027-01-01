@@ -76,6 +76,11 @@ jobs:
 
       - name: Install Rust and kache
         uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
+      - name: Ensure Soma Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/install-linux-build-deps.sh
 
       - name: Classify changed paths
         id: classify
@@ -98,7 +103,7 @@ jobs:
     name: Actionlint and ShellCheck
     needs: [changes]
     if: ${{ needs.changes.outputs.workflow == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    uses: dinglebear-ai/workflows/.github/workflows/fast-ops.yml@ac57c3208cf92d71c5971bb936df51c400cb1ccf
+    uses: dinglebear-ai/workflows/.github/workflows/fast-ops.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3
     with:
       actionlint-version: v1.7.12
       shell-globs: .github/scripts/**/*.sh
@@ -108,21 +113,18 @@ jobs:
     name: Fast Rust
     needs: [changes]
     if: ${{ needs.changes.outputs.rust == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    uses: dinglebear-ai/workflows/.github/workflows/fast-rust.yml@ac57c3208cf92d71c5971bb936df51c400cb1ccf
+    uses: dinglebear-ai/workflows/.github/workflows/fast-rust.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3
     with:
-      toolchain: "1.97.1"
+      toolchain: "1.99.1"
       timeout-minutes: 35
       kache-manifest-key: soma-fast-rust
       uv-version: "0.11.31"
-      setup-command: uv sync --project packages/python --frozen
+      setup-command: bash scripts/ci/install-linux-build-deps.sh && uv sync --project packages/python --frozen
       test-command: >-
         mkdir -p "$RUNNER_TEMP/soma-fast-rust-cargo" &&
         { test ! -f "$CARGO_HOME/config.toml" || cp "$CARGO_HOME/config.toml" "$RUNNER_TEMP/soma-fast-rust-cargo/config.toml"; } &&
         { test ! -f "$CARGO_HOME/config" || cp "$CARGO_HOME/config" "$RUNNER_TEMP/soma-fast-rust-cargo/config"; } &&
         CARGO_HOME="$RUNNER_TEMP/soma-fast-rust-cargo" cargo test --workspace --locked --exclude soma-provider-python
-    secrets:
-      KACHE_S3_ACCESS_KEY: ${{ secrets.KACHE_S3_ACCESS_KEY }}
-      KACHE_S3_SECRET_KEY: ${{ secrets.KACHE_S3_SECRET_KEY }}
 
   # ── architecture: dependency-layer boundary checks ───────────────────────────
   architecture:
@@ -136,6 +138,11 @@ jobs:
 
       - name: Install Rust and kache
         uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
+      - name: Ensure Soma Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/install-linux-build-deps.sh
 
       - name: Check architecture boundaries
         run: cargo xtask check-architecture
@@ -155,6 +162,11 @@ jobs:
 
       - name: Install Rust and kache
         uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
+      - name: Ensure Soma Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/install-linux-build-deps.sh
 
       # No actions/cache on target/ here: this job runs on the self-hosted
       # ci-pool-rust pool where kache plus the persistent per-runner workspace
@@ -199,7 +211,7 @@ jobs:
         run: cargo test -p codex-app-server-client --features rest --locked
 
       - name: kache gate
-        if: always()
+        if: ${{ always() && env.KACHE_CONFIG != '' }}
         env:
           KACHE_GATE_MIN_HIT_RATE: "0"
           KACHE_GATE_REQUIRE_REMOTE: "0"
@@ -227,6 +239,11 @@ jobs:
 
       - name: Install Rust and kache
         uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
+      - name: Ensure Soma Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/install-linux-build-deps.sh
 
       - name: Set up mise tools
         uses: jdx/mise-action@9e7f7633ff6f6d6048a9418a68d48f288f50eb14 # v4
@@ -258,6 +275,11 @@ jobs:
 
       - name: Install Rust and kache
         uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
+      - name: Ensure Soma Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/install-linux-build-deps.sh
 
       - name: Install component target
         run: rustup target add wasm32-wasip2
@@ -281,7 +303,7 @@ jobs:
     name: Frontend checks
     needs: [changes]
     if: ${{ (needs.changes.outputs.web == 'true' || needs.changes.outputs.native == 'true' || needs.changes.outputs.mcp == 'true') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    uses: dinglebear-ai/workflows/.github/workflows/fast-pnpm.yml@ac57c3208cf92d71c5971bb936df51c400cb1ccf
+    uses: dinglebear-ai/workflows/.github/workflows/fast-pnpm.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3
     with:
       node-version: "22"
       pnpm-version: "10"
@@ -380,6 +402,11 @@ jobs:
 
       - name: Install Rust and kache
         uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
+      - name: Ensure Soma Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/install-linux-build-deps.sh
 
       - name: Set up mise tools
         uses: jdx/mise-action@9e7f7633ff6f6d6048a9418a68d48f288f50eb14 # v4
@@ -466,6 +493,11 @@ jobs:
 
       - name: Install Rust and kache
         uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
+      - name: Ensure Soma Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/install-linux-build-deps.sh
 
       - name: Install taplo
         uses: jdx/mise-action@9e7f7633ff6f6d6048a9418a68d48f288f50eb14 # v4
@@ -503,6 +535,11 @@ jobs:
 
       - name: Install Rust and kache
         uses: ./.github/actions/setup-rust-kache
+        with:
+          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
+      - name: Ensure Soma Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/install-linux-build-deps.sh
 
       # Only used by "Check TypeScript REST client" below - `cargo xtask
       # check-ts-client` itself skips gracefully (exit 0) if node/pnpm end up
@@ -580,9 +617,9 @@ jobs:
     name: Cargo Deny
     needs: [changes]
     if: ${{ needs.changes.outputs.security == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    uses: dinglebear-ai/workflows/.github/workflows/rust-security.yml@ac57c3208cf92d71c5971bb936df51c400cb1ccf
+    uses: dinglebear-ai/workflows/.github/workflows/rust-security.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3
     with:
-      toolchain: "1.97.1"
+      toolchain: "1.99.1"
       cargo-deny-version: "0.19.8"
       command: cargo deny check all
       timeout-minutes: 20

@@ -1191,6 +1191,46 @@ GENERATED_FILES = {
     CLAUDE: render_claude,
     SKILL: render_skill,
 }
+# Opt-in native Agent Plugins 1.0. The legacy marketplace manifests remain
+# externally connected; these packages explicitly launch the installed binary.
+def native_plugin_manifest() -> str:
+    surface = load_plugin_surface()
+    return json_file({
+        "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+        "name": surface["name"],
+        "description": surface["codexDescription"],
+        "author": {"name": surface["author"]["name"]},
+        "repository": surface["repository"],
+        "license": "AGPL-3.0-only",
+    })
+
+
+def native_mcp_manifest(agent_format: bool = False) -> str:
+    return json_file({
+        **({"$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"} if agent_format else {}),
+        "mcpServers": {"soma": {"type": "stdio", "command": "soma", "args": ["mcp"]}},
+    })
+
+
+def native_claude_manifest() -> str:
+    manifest = json.loads(native_plugin_manifest())
+    manifest["$schema"] = "https://json.schemastore.org/claude-code-plugin-manifest.json"
+    manifest["skills"] = "./skills"
+    manifest["mcpServers"] = "./.mcp.json"
+    return json_file(manifest)
+
+
+for native_host in ("claude", "codex"):
+    native_dir = ROOT / "plugins/soma" / native_host
+    GENERATED_FILES[native_dir / "plugin.json"] = native_plugin_manifest
+    GENERATED_FILES[native_dir / "mcp.json"] = lambda: native_mcp_manifest(True)
+    GENERATED_FILES[native_dir / ".mcp.json"] = native_mcp_manifest
+    if native_host == "claude":
+        GENERATED_FILES[native_dir / ".claude-plugin/plugin.json"] = native_claude_manifest
+    for skill_prefix in ("skills", ".claude/skills" if native_host == "claude" else ".agents/skills"):
+        GENERATED_FILES[native_dir / skill_prefix / "soma/SKILL.md"] = render_skill
+        GENERATED_FILES[native_dir / skill_prefix / "scaffold-project/SKILL.md"] = lambda: read(ROOT / "plugins/soma/skills/scaffold-project/SKILL.md")
+
 for generated_path, generated_content in generated_python_files().items():
     GENERATED_FILES[generated_path] = lambda content=generated_content: content
 

@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use async_trait::async_trait;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CancelTaskParams, ClientCapabilities, ClientInfo,
+    CallToolRequestParams, CallToolResponse, CancelTaskParams, ClientCapabilities, ClientConfig,
     ElicitationCapability, FormElicitationCapability, GetPromptRequestParams, GetTaskParams,
     Implementation, ProtocolVersion, ReadResourceRequestParams, ResourceContents, TaskStatus,
     UpdateTaskParams,
@@ -281,7 +281,7 @@ async fn mcp_server_exposes_application_gateway_tools_resources_and_prompts() ->
             .await?;
         anyhow::Ok(())
     });
-    let client = ClientInfo::new(
+    let client = ClientConfig::new(
         ClientCapabilities::builder()
             .enable_tasks()
             .enable_elicitation_with(

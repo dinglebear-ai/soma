@@ -26,6 +26,15 @@ plugins/soma/
         └── SKILL.md        # Tool documentation (shared by Claude and Codex)
 ```
 
+## Portable opt-in plugins
+
+Use `claude/` or `codex/` for native stdio registration (Agent Plugins 1.0
+and client-native manifests). They launch the installed PATH binary with
+`soma mcp`, inheriting configured `SOMA_API_URL` and credentials via the
+environment. Build locally or use a verified release archive first.
+These packages do not contain install or lifecycle hooks. Legacy
+marketplace manifests keep external MCP registration unchanged.
+
 ## Platform manifests
 
 Claude Code and Codex package metadata lives in their platform manifests. Gemini

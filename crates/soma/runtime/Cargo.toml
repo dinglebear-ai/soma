@@ -37,7 +37,7 @@ protected-routes = [
 [dependencies]
 anyhow = "1"
 axum = { version = "0.8", optional = true }
-reqwest = { version = "0.13.2", default-features = false, features = [
+reqwest = { version = "0.13", default-features = false, features = [
   "rustls-no-provider",
   "stream",
 ], optional = true }

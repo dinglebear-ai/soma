@@ -532,9 +532,8 @@ fn parse_package_generate_flags(args: &[String]) -> Result<bool> {
 
 fn parse_provider_flags(command: &str, args: &[String]) -> Result<serde_json::Value> {
     let mut object = serde_json::Map::new();
-    let mut chunks = args.chunks_exact(2);
-    for pair in &mut chunks {
-        let [flag, value] = pair else { unreachable!() };
+    let (chunks, remainder) = args.as_chunks::<2>();
+    for [flag, value] in chunks {
         let key = flag
             .strip_prefix("--")
             .filter(|key| !key.is_empty())
@@ -543,7 +542,7 @@ fn parse_provider_flags(command: &str, args: &[String]) -> Result<serde_json::Va
             })?;
         object.insert(key.replace('-', "_"), scalar_json(value));
     }
-    if !chunks.remainder().is_empty() {
+    if !remainder.is_empty() {
         return Err(anyhow!(
             "{command} dynamic provider flags must use --name value pairs or --json"
         ));

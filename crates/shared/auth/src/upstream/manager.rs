@@ -129,7 +129,7 @@ impl UpstreamOauthManager {
         // rmcp's AuthorizationManager builds its own internal reqwest client.
         // See google.rs::GoogleProvider::new for why this call is needed
         // under "rustls-no-provider" -- idempotent, safe to ignore Err.
-        drop(rustls::crypto::ring::default_provider().install_default());
+        drop(rustls::crypto::aws_lc_rs::default_provider().install_default());
         let mut manager = AuthorizationManager::new(upstream_url.as_str())
             .await
             .map_err(|e| {
@@ -415,7 +415,7 @@ impl UpstreamOauthManager {
 
         // See begin_authorization above for why this call is needed under
         // "rustls-no-provider" -- idempotent, safe to ignore Err.
-        drop(rustls::crypto::ring::default_provider().install_default());
+        drop(rustls::crypto::aws_lc_rs::default_provider().install_default());
         let mut manager = AuthorizationManager::new(upstream_url.as_str())
             .await
             .map_err(|e| OauthError::Internal(format!("create auth manager: {e}")))?;
@@ -656,7 +656,7 @@ async fn discover_metadata_via_protected_resource(
         .map_err(|error| OauthError::Internal(format!("invalid upstream url: {error}")))?;
     // See google.rs::GoogleProvider::new for why this call is needed
     // under "rustls-no-provider" -- idempotent, safe to ignore Err.
-    drop(rustls::crypto::ring::default_provider().install_default());
+    drop(rustls::crypto::aws_lc_rs::default_provider().install_default());
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(30))
         .build()

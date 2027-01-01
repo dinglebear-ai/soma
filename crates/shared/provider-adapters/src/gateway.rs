@@ -51,7 +51,7 @@ use reqwest::header::{HeaderName, HeaderValue};
 use rmcp::{ClientHandler, RoleClient};
 use rmcp::{
     model::{
-        CallToolRequestParams, CallToolResponse, CallToolResult, ClientCapabilities, ClientInfo,
+        CallToolRequestParams, CallToolResponse, CallToolResult, ClientCapabilities, ClientConfig,
         GetTaskParams, Implementation, ProtocolVersion, TaskPayload,
     },
     service::{ClientLifecycleMode, ClientServiceExt, RunningService},
@@ -70,8 +70,8 @@ use tokio::{io::AsyncReadExt, process::Command};
 struct ProviderMcpClientHandler;
 
 impl ClientHandler for ProviderMcpClientHandler {
-    fn get_info(&self) -> ClientInfo {
-        ClientInfo::new(
+    fn get_info(&self) -> ClientConfig {
+        ClientConfig::new(
             ClientCapabilities::builder().enable_tasks().build(),
             Implementation::new("soma-provider-mcp-client", env!("CARGO_PKG_VERSION")),
         )
@@ -375,7 +375,7 @@ async fn attach_stderr(
 fn ensure_rustls_crypto_provider() {
     static INSTALL: std::sync::Once = std::sync::Once::new();
     INSTALL.call_once(|| {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     });
 }
 
