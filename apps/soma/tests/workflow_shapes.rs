@@ -179,8 +179,9 @@ fn native_builds_are_release_only_and_github_hosted() {
         release.contains("release:\n    types: [published]")
             && release.contains("workflow_dispatch:")
             && release.contains("tag_name:")
-            && release
-                .contains("ref: refs/tags/${{ github.event.release.tag_name || inputs.tag_name }}")
+            && release.contains("ref: ${{ github.sha }}")
+            && release.contains("GITHUB_REF")
+            && release.contains("GITHUB_SHA")
             && !release.contains("self-hosted"),
         "heavy native builds must use published releases or an explicit immutable-tag recovery on GitHub-hosted runners"
     );
@@ -230,9 +231,8 @@ fn artifact_workflows_run_from_published_releases() {
     assert!(
         release.contains("workflow_dispatch:")
             && release.contains("tag_name:")
-            && release.contains("release_ref=refs/tags/${tag}")
-            && release
-                .contains("checkout-ref: ${{ needs.validate-release-tag.outputs.release_ref }}"),
+            && release.contains("GITHUB_REF")
+            && release.contains("checkout-ref: ${{ github.sha }}"),
         "the binary release workflow must support only explicit immutable-tag recovery"
     );
     assert!(
@@ -368,5 +368,6 @@ fn published_release_builds_use_only_fresh_hosted_caches() {
     assert!(!release.contains("./.github/actions/setup-rust-kache"));
     assert!(!release.contains("cache: true"));
     assert!(release.contains("git merge-base --is-ancestor"));
+    assert!(release.contains("GITHUB_REF") && release.contains("GITHUB_SHA"));
     assert!(release.contains("persist-credentials: false"));
 }

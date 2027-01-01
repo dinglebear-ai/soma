@@ -16,6 +16,7 @@ jobs:
     uses: dinglebear-ai/workflows/.github/workflows/fleet-policy.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3
     with:
       allow-hosted-fast: true
+      allow-arm64: true
       release-file-regex: '(^|/)(release|docker-publish|python-wheels)\.ya?ml$'
 
   contract:

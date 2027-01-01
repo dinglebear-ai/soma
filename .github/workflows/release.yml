@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: Existing vX.Y.Z release tag to resume
+        description: Existing vX.Y.Z release tag to resume; dispatch with --ref <tag>
         required: true
         type: string
 
@@ -52,12 +52,11 @@ jobs:
       contents: read
     outputs:
       release_tag: ${{ steps.validate.outputs.release_tag }}
-      release_ref: ${{ steps.validate.outputs.release_ref }}
       version: ${{ steps.validate.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag_name }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -76,10 +75,18 @@ jobs:
             echo "Release artifacts must be published from a semver tag like v1.2.3, got ${tag}" >&2
             exit 1
           fi
+          if [[ "${GITHUB_REF}" != "refs/tags/${tag}" ]]; then
+            echo "Dispatch release recovery with --ref ${tag}, not main." >&2
+            exit 1
+          fi
           git fetch --force --tags origin main
           tag_commit="$(git rev-parse -q --verify "refs/tags/${tag}^{commit}" || true)"
           if [[ -z "${tag_commit}" ]]; then
             echo "Release tag ${tag} does not exist as refs/tags/${tag}" >&2
+            exit 1
+          fi
+          if [[ "${tag_commit}" != "${GITHUB_SHA}" ]]; then
+            echo "Release tag no longer matches the workflow's immutable commit." >&2
             exit 1
           fi
           if ! git merge-base --is-ancestor "${tag_commit}" origin/main; then
@@ -103,7 +110,6 @@ jobs:
             cargo xtask check-version-sync
           {
             echo "release_tag=${tag}"
-            echo "release_ref=refs/tags/${tag}"
             echo "version=${version}"
           } >> "$GITHUB_OUTPUT"
 
@@ -120,7 +126,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ needs.validate-release-tag.outputs.release_ref }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Set up mise tools
@@ -170,7 +176,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ needs.validate-release-tag.outputs.release_ref }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Download web export
@@ -247,10 +253,10 @@ jobs:
     needs: [validate-release-tag, release]
     uses: dinglebear-ai/workflows/.github/workflows/npm-trusted-publish.yml@453c5def1705d1abc0c78130488ad986c5c8c9a3
     with:
-      checkout-ref: ${{ needs.validate-release-tag.outputs.release_ref }}
+      checkout-ref: ${{ github.sha }}
       expected-version: ${{ needs.validate-release-tag.outputs.version }}
       working-directory: packages/soma-rmcp
-      cache-dependency-path: packages/soma-rmcp/package.json
+      enable-cache: false
       install-command: "true"
       verify-command: node scripts/sync-readme.js && npm test && npm run check
 
@@ -268,7 +274,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ needs.validate-release-tag.outputs.release_ref }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Download all artifacts
