@@ -123,7 +123,7 @@ class NativeFallbackTests(unittest.TestCase):
 
 class ToolDecoratorTests(unittest.TestCase):
     def test_public_version_is_stable(self):
-        self.assertEqual(__version__, "0.2.0")
+        self.assertEqual(__version__, "0.2.1")
 
     def test_bare_decorator_preserves_function_identity_and_shape(self):
         def echo(message: str) -> str:

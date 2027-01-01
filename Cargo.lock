@@ -5871,7 +5871,7 @@ dependencies = [
 
 [[package]]
 name = "soma-provider-python"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "pyo3",
  "serde_json",
