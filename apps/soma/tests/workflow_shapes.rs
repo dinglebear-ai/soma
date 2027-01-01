@@ -360,3 +360,13 @@ fn native_apple_silicon_release_is_hosted_and_verified() {
     assert!(release.contains("runner: macos-15"));
     assert!(release.contains("file") && release.contains("--version"));
 }
+
+#[test]
+fn published_release_builds_use_only_fresh_hosted_caches() {
+    let release = include_str!("../../../.github/workflows/release.yml");
+    assert!(!release.contains("actions/cache@"));
+    assert!(!release.contains("./.github/actions/setup-rust-kache"));
+    assert!(!release.contains("cache: true"));
+    assert!(release.contains("git merge-base --is-ancestor"));
+    assert!(release.contains("persist-credentials: false"));
+}

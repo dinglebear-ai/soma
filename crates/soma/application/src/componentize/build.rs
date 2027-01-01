@@ -350,7 +350,7 @@ fn run_isolated_build(root: &Path, program: &Path) -> anyhow::Result<ExitStatus>
             "/work/world.wit",
             "-w",
             "provider",
-            "--world-module",
+            "--bindings-module",
             "soma_wit",
             "componentize",
             "-p",

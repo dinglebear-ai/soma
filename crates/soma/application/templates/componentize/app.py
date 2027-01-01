@@ -6,8 +6,8 @@ import provider_impl
 import soma_provider
 import soma_provider._runtime as runtime
 from componentize_py_types import Err
-from soma_wit import SomaWit as WitWorldProtocol
-from soma_wit.imports import host
+from soma_wit import WorldExports as WitWorldProtocol, guest
+from soma_wit.imports.soma.provider_v1 import host
 
 
 def _json(value):
@@ -50,6 +50,7 @@ def _host_call(method, _invocation_id, payload):
 _host_call.__soma_direct__ = True
 
 
+@guest
 class SomaWit(WitWorldProtocol):
     def invoke(self, input_json: str) -> str:
         try:

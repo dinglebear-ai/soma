@@ -151,7 +151,7 @@ pub(crate) fn bindings(workspace: &Path, provider_root: &Path) -> anyhow::Result
         .env("HOME", staging.path())
         .env("PYTHONDONTWRITEBYTECODE", "1")
         .args(["-d", wit.to_string_lossy().as_ref(), "-w", "provider"])
-        .args(["--world-module", "soma_wit", "bindings"])
+        .args(["--bindings-module", "soma_wit", "bindings"])
         .arg(&output)
         .status()?;
     if !status.success() {
@@ -159,7 +159,7 @@ pub(crate) fn bindings(workspace: &Path, provider_root: &Path) -> anyhow::Result
     }
     for expected in [
         output.join("soma_wit/__init__.py"),
-        output.join("soma_wit/imports/host.py"),
+        output.join("soma_wit/imports/soma/provider_v1/host.py"),
         output.join("componentize_py_types.py"),
     ] {
         if !expected.is_file() {

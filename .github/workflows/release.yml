@@ -39,7 +39,7 @@ env:
   # CUSTOMIZE: Replace "soma" with your binary name.
   BINARY_NAME: soma
   CARGO_INCREMENTAL: "0"
-  # Release builds route through kache (RUSTC_WRAPPER) and its compiler cache.
+  # Hosted release jobs deliberately do not restore or write shared build caches.
   RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag_name }}
 
 jobs:
@@ -65,11 +65,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libseccomp-dev
-
-      - name: Install Rust and kache
-        uses: ./.github/actions/setup-rust-kache
-        with:
-          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
 
       - name: Validate release tag
         id: validate
@@ -102,8 +97,8 @@ jobs:
             echo "packages/soma-rmcp/package.json version ${npm_version} does not match ${tag}" >&2
             exit 1
           fi
-          # Keep this short validation build isolated from any stale shared-runner
-          # target entries while retaining kache's compiler cache layers.
+          # Use the verified tag's pinned toolchain, with a fresh hosted target.
+          rustup show
           CARGO_TARGET_DIR="${RUNNER_TEMP}/soma-version-sync-target" \
             cargo xtask check-version-sync
           {
@@ -126,12 +121,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ needs.validate-release-tag.outputs.release_ref }}
+          persist-credentials: false
 
       - name: Set up mise tools
         uses: jdx/mise-action@9e7f7633ff6f6d6048a9418a68d48f288f50eb14 # v4
         with:
           install_args: node pnpm
-          cache: true
+          cache: false
 
       - name: Build web assets
         run: |
@@ -175,6 +171,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ needs.validate-release-tag.outputs.release_ref }}
+          persist-credentials: false
 
       - name: Download web export
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -182,20 +179,13 @@ jobs:
           name: web-out
           path: apps/web/out
 
-      - name: Install Rust target and kache
-        uses: ./.github/actions/setup-rust-kache
-        with:
-          s3-endpoint: ${{ vars.KACHE_S3_ENDPOINT }}
-          targets: ${{ matrix.target }}
-
-      # workflow_dispatch loads this workflow from main but checks out the
-      # requested release tag above. Keep this explicit guard so an older tag
-      # can be rebuilt even when its local setup action predates the
-      # active-toolchain target fix.
+      # Use the verified immutable tag's pinned Rust toolchain, not its
+      # local composite actions or shared caches.
       - name: Ensure target is installed for pinned toolchain
         shell: bash
         run: |
           set -euo pipefail
+          rustup show
           active_toolchain="$(rustup show active-toolchain | awk '{print $1}')"
           rustup target add --toolchain "${active_toolchain}" "${{ matrix.target }}"
 
@@ -221,15 +211,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libssl-dev libseccomp-dev
-
-      - name: Cache Cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: |
-            target
-          # CUSTOMIZE: Change "soma" to your repo name.
-          key: ${{ github.repository }}-release-${{ matrix.target }}-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: ${{ github.repository }}-release-${{ matrix.target }}-
 
       - name: Build release binary
         env:
@@ -288,6 +269,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ needs.validate-release-tag.outputs.release_ref }}
+          persist-credentials: false
 
       - name: Download all artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
